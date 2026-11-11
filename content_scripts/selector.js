@@ -53,6 +53,10 @@ const SEL = {
   metricsTabActive: '[id="Strategy report"][class*="selected"]',
   tradesTab: '[id="List of Trades"]',
   tradesTabActive: '[id="List of Trades"][class*="selected"]',
+  // "Performance analysis" and "Trades analysis" each show one tab at a time, and TradingView remembers the
+  // choice. Their first tabs ("Breakdown", "Distribution") share this id and hold Net profit and the other
+  // default metrics; this matches the ones that are not selected.
+  reportSummaryTabHidden: '#bottom-area button[id="strategy-report-summary"][aria-selected="false"]',
 
   goproPopupCloseButton: '[data-dialog-name="gopro"][class^="dialog"] button[class*="close"]',
 

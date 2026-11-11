@@ -6,6 +6,9 @@ Again, I cannot express enough credit to the original repo creator https://githu
 
 ## CHANGELOG
 
+### 1.141
+- Fixed runs stopping at the start with `Optimization target "Net profit: All" is not present in the strategy report` when the Strategy report was left on another tab than "Breakdown" (Performance analysis) or "Distribution" (Trades analysis). TradingView shows Net profit and the other default metrics only on those two tabs; the extension now switches back to them when the metric you optimize is not on screen.
+
 ### 1.140
 - Fixed every run stopping with "Backtesting report did not settle" after TradingView's November 2026 Strategy report redesign. TradingView moved the Key stats cards the extension watches to know a report is ready; it now finds them in the new place and still in the old one.
 

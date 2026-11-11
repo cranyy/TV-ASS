@@ -3418,6 +3418,18 @@ tv._ensureMetricsViewActive = async () => {
   return !!active
 }
 
+// Net profit and the other default metrics are rendered only while the "Breakdown" and "Distribution" tabs
+// are selected. When the optimization target is not on screen, select them. A target that is on screen is
+// left alone, so a metric from another tab the user picked (Benchmarking, Growth and decline, ...) still works.
+tv._ensureTargetMetricShown = async (optParamName) => {
+  const hiddenTabs = document.querySelectorAll(SEL.reportSummaryTabHidden)
+  if (!optParamName || !hiddenTabs.length || Object.hasOwn(await tv._parseMetrics({}), optParamName))
+    return
+  for (const tabEl of hiddenTabs)
+    page.mouseClick(tabEl)
+  await page.waitForSelector(SEL.reportSummaryTabHidden, 2000, true)
+}
+
 tv.getPerformance = async (testResults, isIgnoreError = false, expectChange = true) => {
   await tv._ensureReportPanelOpen()
   await tv._ensureMetricsViewActive()
@@ -3462,6 +3474,7 @@ tv.getPerformance = async (testResults, isIgnoreError = false, expectChange = tr
   await page.waitForTimeout(250) // Waiting for update numbers in table
 
   if (!isProcessError) {
+    await tv._ensureTargetMetricShown(testResults && testResults.optParamName)
     // Always harvest the full metric set so the exported final report is complete (every report metric, not just the optimization target + filters).
     reportData = await tv.parseReportTable(null)
     // Re-baseline the settle signature to the FINAL rendered state. The gate can settle on cards that
