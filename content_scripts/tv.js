@@ -3258,7 +3258,7 @@ tv._reportSignature = () => {
     return '__EMPTY__'
   // Deliberately narrower than SEL.metricsValueCell: the freshness oracle is the "Key stats" cards only,
   // which is what the settle gate and the section anchors reason about. Do not widen it.
-  const cells = document.querySelectorAll('[class^="reportContainer-"] [class^="containerCell"]')
+  const cells = document.querySelectorAll(SEL.reportKeyStatsCell)
   if (!cells.length) return ''
   return [...cells].map(c => (c.innerText || '').replace(/\s+/g, ' ').trim()).join(' || ')   // all headline cards
 }

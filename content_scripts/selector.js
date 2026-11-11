@@ -79,6 +79,10 @@ const SEL = {
   // ([data-qa-id="strategy-report-summary"]), which now hold the metrics the report tables used to carry.
   // Scoping to #bottom-area picks up all of them, not just the Key stats four.
   metricsValueCell: '#bottom-area [class^="containerCell"]',
+  // The four "Key stats" headline cards: the report freshness oracle (tv._reportSignature). TradingView's
+  // Nov 2026 report keeps them in [data-qa-id="strategy-key-facts"]; the reportContainer-* wrapper they used
+  // to sit in is gone. Both are listed so either report layout is read.
+  reportKeyStatsCell: '#bottom-area [data-qa-id="strategy-key-facts"] [class^="containerCell"], [class^="reportContainer-"] [class^="containerCell"]',
   // Inside one card: the title is the first container-*; the value is the sibling block, whose number and
   // secondary value are separate spans (they used to be two container-* divs with newline-joined text).
   metricCardTitle: 'div[class^="container-"]',
