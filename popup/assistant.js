@@ -29,7 +29,7 @@ function cloneFilterParamOptions() {
 function setOptionsEvents() {
   for(let elId of ['optMinmax', 'optParamName', 'optMethod', 'optFilterOff', 'optFilterMore', 'optFilterLess', 'optFilter2Off', 'optFilter2More', 'optFilter2Less',
     'optFilterValue', 'optFilterParamName', 'optFilterValue2', 'optFilterParamName2', 'randomDelay', 'shouldTestTF', 'autoBestDownload', 'shouldSkipInitBestResult',
-    'shouldSkipWaitingForDownload', 'gaMinTradesTotal', 'wfaEnabled', 'wfaTrainPercent', 'wfaTop', 'wfaIncludeStart']) {
+    'shouldSkipWaitingForDownload', 'gaMinTradesTotal', 'wfaEnabled', 'wfaTrainPercent', 'wfaTop', 'wfaIncludeStart', 'runtimeErrorLimit']) {
     const el = document.getElementById(elId)
     if (!el) {
       console.error(`Can not find id ${elId}`)
@@ -39,14 +39,14 @@ function setOptionsEvents() {
       saveOptions(elId)
     }
     el.addEventListener('click', saveOptListener)
-    if (['optFilterParamName', 'optFilterParamName2', 'optFilterValue', 'optFilterValue2', 'optParamName', 'optMethod', 'gaMinTradesTotal', 'wfaTrainPercent', 'wfaTop'].includes(elId))
+    if (['optFilterParamName', 'optFilterParamName2', 'optFilterValue', 'optFilterValue2', 'optParamName', 'optMethod', 'gaMinTradesTotal', 'wfaTrainPercent', 'wfaTop', 'runtimeErrorLimit'].includes(elId))
       el.addEventListener('change', saveOptListener)
-    if (['optFilterValue', 'optFilterValue2', 'gaMinTradesTotal', 'wfaTrainPercent', 'wfaTop'].includes(elId))
+    if (['optFilterValue', 'optFilterValue2', 'gaMinTradesTotal', 'wfaTrainPercent', 'wfaTop', 'runtimeErrorLimit'].includes(elId))
       el.addEventListener('input', saveOptListener)
   }
   for(let elId of ['wfaEnabled', 'wfaTrainPercent'])
     document.getElementById(elId).addEventListener('input', updateWfaBox)
-  for(let elId of ['deepStartDate', 'backtestDelay', 'dataLoadingTime', 'listOfTF']) {
+  for(let elId of ['deepStartDate', 'backtestDelay', 'dataLoadingTime', 'runtimeErrorLimit', 'listOfTF']) {
     const el = document.getElementById(elId)
     if (!el)
       continue
@@ -155,6 +155,9 @@ function setPopupInputsByOptions(getResults) {
       if(document.getElementById('dataLoadingTime') && iondvOptions.hasOwnProperty('dataLoadingTime')) {
         document.getElementById('dataLoadingTime').value = iondvOptions.dataLoadingTime !== null ? iondvOptions.dataLoadingTime : 30
       }
+      if (document.getElementById('runtimeErrorLimit') && iondvOptions.hasOwnProperty('runtimeErrorLimit')) {
+        document.getElementById('runtimeErrorLimit').value = String(nonNegativeInt(iondvOptions.runtimeErrorLimit, 10))
+      }
       if(document.getElementById('backtestDelay') && iondvOptions.hasOwnProperty('backtestDelay')) {
         if (iondvOptions.backtestDelay !== null)
           document.getElementById('backtestDelay').value = iondvOptions.backtestDelay
@@ -227,6 +230,9 @@ function getOptions(signal) {
     const dataLoadingTime =  document.getElementById('dataLoadingTime').value
     iondvOptions.dataLoadingTime = dataLoadingTime === '' ? null : isNaN(parseInt(dataLoadingTime)) ? 45 : Math.abs(parseInt(dataLoadingTime))
   }
+  if (document.getElementById('runtimeErrorLimit')) {
+    iondvOptions.runtimeErrorLimit = nonNegativeInt(document.getElementById('runtimeErrorLimit').value, 10)
+  }
   if(document.getElementById('backtestDelay')) {
     const delayValue =  document.getElementById('backtestDelay').value
     iondvOptions.backtestDelay = delayValue === '' ? null : isNaN(parseFloat(delayValue)) ? 0.5 : Math.abs(parseFloat(delayValue))
@@ -262,6 +268,16 @@ function getOptions(signal) {
 function wholeNumberIn(elId, min, max, fallback) {
   const num = parseInt(document.getElementById(elId).value, 10)
   return Number.isFinite(num) ? Math.min(max, Math.max(min, num)) : fallback
+}
+
+function nonNegativeInt(value, fallback) {
+  if (typeof value === 'number')
+    return Number.isSafeInteger(value) && value >= 0 ? value : fallback
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+    const num = Number(value.trim())
+    return Number.isSafeInteger(num) ? num : fallback
+  }
+  return fallback
 }
 
 function updateWfaBox() {

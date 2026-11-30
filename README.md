@@ -6,6 +6,10 @@ Again, I cannot express enough credit to the original repo creator https://githu
 
 ## CHANGELOG
 
+### 1.142
+- Added a setting in **Options & Tools** for how many TradingView runtime errors in a row stop a run (raised the default from `3` to `10`; set to `0` to never stop on runtime errors) (#12).
+- Fixed a chart-mode recovery race where the first valid cycle after a TradingView runtime error could settle as empty ("No trades") before the new report cards finished rendering, and fixed a deep-mode race where a leftover runtime-error pill could fail the next cycle before "Update report" finished refreshing.
+
 ### 1.141
 - Fixed runs stopping at the start with `Optimization target "Net profit: All" is not present in the strategy report` when the Strategy report was left on another tab than "Breakdown" (Performance analysis) or "Distribution" (Trades analysis). TradingView shows Net profit and the other default metrics only on those two tabs; the extension now switches back to them when the metric you optimize is not on screen.
 

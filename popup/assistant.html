@@ -631,6 +631,16 @@ plotchar(tickerName==syminfo.ticker and array.includes(arrTSSell,tostring(time))
                 </div>
                 <div class="row">
                     <div class="column left">
+                        <p>Stop the run after this many TradingView runtime errors in a row. Set to 0 to never stop on runtime errors.</p>
+                    </div>
+                    <div class="column right">
+                        <input id="runtimeErrorLimit" type="number" min="0" step="1"
+                               placeholder="10" value="10" style="width: 5em"/>
+                        <label for="runtimeErrorLimit">cycles</label>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="column left">
                         <p>Should skip init best parameters from previous backtest.</p>
                         <p></p>
                     </div>

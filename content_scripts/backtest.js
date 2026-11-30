@@ -19,7 +19,16 @@ const CEM_NEAR_ANCHOR_SHARE = 0.8
 // consecutive POPULATED reports missing the optimization target (and never once found) before aborting with the "target not in report" error. >1 so a transient parse miss on a VALID metric can't false-abort the run (upstream issues #355/#356 are exactly that false abort). The init baseline miss seeds this streak at 1, so a genuinely-absent target still aborts within ~2 more cycles.
 const METRIC_MISS_ABORT = 3
 // consecutive cycles ending in a TradingView runtime error on the active strategy before the run is stopped
-const RUNTIME_ERROR_ABORT = 3
+const RUNTIME_ERROR_ABORT = 10
+backtest._parseRuntimeErrorLimit = (value, fallback = RUNTIME_ERROR_ABORT) => {
+  if (typeof value === 'number')
+    return Number.isSafeInteger(value) && value >= 0 ? value : fallback
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+    const num = Number(value.trim())
+    return Number.isSafeInteger(num) ? num : fallback
+  }
+  return fallback
+}
 // ANTI-DETECTION human pacing. The param setter applies values in ~0.3s, which is robotic; this adds an always-on randomized pause before each setter so there is no fixed machine cadence (randomisation matters as much as duration for looking human). This is the floor even when the popup's backtestDelay option is 0; setting backtestDelay adds further randomized spacing on top (applied per cycle in backtest.delay). This reduces — it does NOT eliminate — TradingView automation-detection risk; nothing can guarantee that.
 // PACING: raise the per-setter human band floor so a few-field edit no longer snaps open/apply/close at robotic speed; add a BOUNDED changed-count term (PER_EDIT × extra fields, capped at EDIT_CAP) so the dwell correlates with how many fields are actually applied without ever growing into late-cycle slug. The cap bounds the changed-count contribution ONLY; the backtestDelay-scaled base stays uncapped so a user's larger backtestDelay is still honored. No term depends on cycle index / population / persisted results / GA history.
 const SETTER_HUMAN_MIN_MS = 900
@@ -782,6 +791,8 @@ backtest.testStrategy = async (testResults, strategyData, allRangeParams) => {
   testResults.filterSummary = filterSummary
   const filterLog = filterSummary ? `filters: ${filterSummary}` : 'filters off'
   testResults.lastAppliedParams = null
+  testResults._runtimeErrorStreak = 0
+  const runtimeErrorLimit = backtest._parseRuntimeErrorLimit(testResults.runtimeErrorLimit)
   console.log('testStrategy', testResults.shortName, testResults.isMaximizing ? 'max' : 'min', 'value of', testResults.optParamName,
     'by', testResults.method,
     filterLog,
@@ -910,8 +921,8 @@ backtest.testStrategy = async (testResults, strategyData, allRangeParams) => {
     // the same way, so stop and let the final autosave keep the best result so far.
     if (optRes && optRes.runtimeError) {
       testResults._runtimeErrorStreak = (testResults._runtimeErrorStreak || 0) + 1
-      if (testResults._runtimeErrorStreak >= RUNTIME_ERROR_ABORT) {
-        await ui.showErrorPopup(`TradingView reported a runtime error for the active strategy on ${testResults._runtimeErrorStreak} cycles in a row (last: ${optRes.runtimeError}). TradingView produces no report while the strategy is in this state, so the run was stopped and the best result so far is being saved. Remove the strategy from the chart and add it again (TradingView's own advice for "Calculation timed out"), or use a shorter testing period or a higher timeframe so the script finishes in time, then run again.`)
+      if (runtimeErrorLimit > 0 && testResults._runtimeErrorStreak >= runtimeErrorLimit) {
+        await ui.showErrorPopup(`TradingView reported a runtime error for the active strategy on ${testResults._runtimeErrorStreak} cycles in a row (last: ${optRes.runtimeError}). TradingView produces no report while the strategy is in this state, so the run was stopped and the best result so far is being saved. You can raise this limit in Options & Tools (or set it to 0 to never stop), remove and reapply the strategy to the chart, or use a shorter testing period or higher timeframe.`)
         break
       }
     } else if (optRes && optRes.error === null) {

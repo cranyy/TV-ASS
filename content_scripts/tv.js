@@ -3324,6 +3324,27 @@ tv._waitReportSettled = async (testResults, expectChange = true) => {
       continue
     }
     activeStreakMs = 0
+    if (allowUpdateFallback && !clickedUpdate) {
+      const updBtn = page.$(SEL.strategyReportUpdate)
+      if (updBtn) {
+        updPresentMs += tick
+        stable = 0
+        runtimeErrorMs = 0
+        if (updPresentMs >= STUCK_MS) {
+          try { updBtn.click() } catch {}
+          clickedUpdate = true
+          updPresentMs = 0
+          idleElapsed = 0
+          stable = 0
+          sawLoading = false
+          runtimeErrorMs = 0
+          continue
+        }
+        const t = addIdle(); if (t) return t
+        continue
+      }
+      updPresentMs = 0
+    }
     if (expectChange) {
       const status = tv.getActiveStrategyStatus()
       if (status.error) {
@@ -3335,25 +3356,6 @@ tv._waitReportSettled = async (testResults, expectChange = true) => {
       } else {
         runtimeErrorMs = 0
       }
-    }
-    // FALLBACK (last resort, mutation reads only): an "Update report" button means the visible report is STALE. Don't settle on it; after it lingers STUCK_MS, click once to force the refresh and RESET the idle timer so the forced recompute has room to appear. Only the real overlay/"Updating report"/signature change that follows counts — a failed/no-op click can never settle stale data.
-    if (allowUpdateFallback && !clickedUpdate) {
-      const updBtn = page.$(SEL.strategyReportUpdate)
-      if (updBtn) {
-        updPresentMs += tick
-        stable = 0
-        if (updPresentMs >= STUCK_MS) {
-          try { updBtn.click() } catch {}
-          clickedUpdate = true
-          updPresentMs = 0
-          idleElapsed = 0                                                        // reset idle after forcing a refresh so the recompute has room to appear
-          stable = 0
-          continue
-        }
-        const t = addIdle(); if (t) return t                                     // button lingering, not yet clicked -> idle-budgeted no-signal wait
-        continue
-      }
-      updPresentMs = 0
     }
     const sig = tv._reportSignature()
     if (!sig) { stable = 0; const t = addIdle(); if (t) return t; continue }      // transitional/unknown DOM -> no signal (idle-budgeted)
@@ -3372,7 +3374,7 @@ tv._waitReportSettled = async (testResults, expectChange = true) => {
     // the cards can re-render a beat AFTER the overlay lifts, and 100ms of stale-card stability was
     // enough to settle on the previous cycle's numbers. 300ms gives the late re-render room to move
     // the signature (which resets `stable` above) before old cards are accepted as the result.
-    const needStable = (expectChange && sawLoading && !changed && !isEmpty) ? 3 : 1
+    const needStable = (expectChange && sawLoading && !changed) ? 3 : 1
     // baseline read: stable-present is enough; mutation read: observed an update (overlay/"Updating report" seen, or value changed) OR a terminal no-trade empty state — never accept stale NON-empty cards (stale-card protection preserved for cards that carry numbers)
     if (stable >= needStable && (!expectChange || observedUpdate)) {
       tv._lastReportSignature = sig

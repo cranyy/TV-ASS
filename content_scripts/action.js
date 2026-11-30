@@ -1206,6 +1206,7 @@ action._getTestParams = async (request, strategyData, allRangeParams, paramRange
   testParams.wfaTrainPercent = wholeNumberIn(options.wfaTrainPercent, 1, 99, 80)
   testParams.wfaTop = wholeNumberIn(options.wfaTop, 1, 20, 5)
   testParams.wfaIncludeStart = options.wfaIncludeStart !== false
+  testParams.runtimeErrorLimit = backtest._parseRuntimeErrorLimit(options ? options.runtimeErrorLimit : undefined)
 
   // assemble the v3 runContext on testParams (== testResults during the run, so it survives to _autosaveOnBest/_saveTestResults). The async chart reads (session, exchange-qualified symbol) happen HERE; backtest._autosaveOnBest only does the sync per-save refresh (date range + optimizer block) so it stays synchronous.
   testParams.runContext = await action._buildRunContextV3(testParams, strategyData)
